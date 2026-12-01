@@ -12,6 +12,9 @@ return [
     // Délai maximal d'une réponse d'Ollama, en secondes (le premier appel charge le modèle en mémoire).
     'delai' => (int) env('ASSISTANT_DELAI', 180),
 
+    // Garde le modèle en mémoire entre deux messages : évite le rechargement (long) à chaque question.
+    'keep_alive' => env('ASSISTANT_KEEP_ALIVE', '30m'),
+
     // Nombre maximal d'allers-retours modèle <-> outils pour un seul message de l'administrateur.
     'max_tours' => 5,
 

@@ -67,6 +67,14 @@ class Formulaires
         'nom', 'prenom', 'email', 'nouvel_email', 'nouveau_nom', 'nouveau_prenom', 'telephone', 'poste', 'role', 'departement', 'superieur', 'responsable',
     ];
 
+    /** Champs courts (titre, lieu…) : gardés seulement si la personne les a écrits. */
+    private const TEXTES_COURTS = ['titre', 'question', 'nom_document', 'lieu', 'categorie', 'numero_note', 'emplacement_menu'];
+
+    /** Textes longs : le modèle peut les rédiger, mais seulement si la personne a donné au moins un élément (sinon le formulaire reste vide). */
+    private const TEXTES_LONGS = ['corps', 'description', 'reponse'];
+
+    private const DATES = ['date_debut', 'date_fin', 'date_expiration'];
+
     public function __construct(
         private ToolRegistry $outils,
         private AccesContenus $acces,
@@ -353,6 +361,9 @@ class Formulaires
             if ($dit !== null && in_array($cle, self::A_CONFIRMER_PAR_LE_MESSAGE, true) && is_scalar($v) && ! $this->ditDansLeMessage((string) $v, $dit)) {
                 continue; // valeur que la personne n'a jamais écrite : le modèle l'a inventée
             }
+            if ($dit !== null && is_scalar($v) && $this->inventee($cle, (string) $v, $dit, $prefill)) {
+                continue; // la personne n'a rien donné de tel : on laisse le champ vide
+            }
             if (is_bool($v)) {
                 $v = $v ? 'true' : 'false';
             }
@@ -375,7 +386,124 @@ class Formulaires
             }
         }
 
+        // Ce que le modèle n'a pas compris (ou mal écrit) : on le cherche dans le message de la personne.
+        if ($dit !== null) {
+            foreach ($champs as $champ) {
+                if (isset($champ['options']) && ! isset($valeurs[$champ['nom']])) {
+                    $trouve = $this->citeDansLeMessage($champ['nom'], $champ['options'], $dit);
+                    if ($trouve !== null) {
+                        $valeurs[$champ['nom']] = $trouve;
+                    }
+                }
+            }
+        }
+
         return $valeurs;
+    }
+
+    /**
+     * Cherche dans le message l'option que la personne a citée (compte, élément, département, rôle, type, action).
+     * Rien n'est choisi si c'est ambigu. Les champs « parent », « supérieur » et « responsable » sont exclus :
+     * leur nom est trop souvent celui de la personne ou du département qu'on est en train de créer.
+     */
+    private function citeDansLeMessage(string $cle, array $options, string $dit): mixed
+    {
+        $norm = fn (string $t) => trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($t))));
+        $texte = ' '.$norm($dit).' ';
+
+        if ($cle === 'actif') {
+            if (preg_match('/\b(desactiv|bloqu|suspend|desactive)/', $texte)) {
+                return 'false';
+            }
+            if (preg_match('/\b(reactiv|debloqu|reactive)/', $texte)) {
+                return 'true';
+            }
+
+            return null;
+        }
+        if ($cle === 'action') {
+            $gagnants = array_values(array_filter($options, fn ($o) => strlen((string) $o['valeur']) >= 5 && str_contains($texte, ' '.substr($norm((string) $o['valeur']), 0, 5))));
+
+            return count($gagnants) === 1 ? $gagnants[0]['valeur'] : null;
+        }
+        if (in_array($cle, ['parent', 'superieur', 'responsable'], true)) {
+            return null;
+        }
+        if ($cle === 'email') {
+            return $this->compteCitePar($options, $dit);
+        }
+
+        // id, departement, role, type : le nom (ou le titre) complet doit apparaître tel quel dans le message.
+        $trouves = [];
+        foreach ($options as $o) {
+            $nom = $norm((string) ($o['titre'] ?? $o['libelle'] ?? $o['valeur']));
+            if (strlen($nom) >= 3 && str_contains($texte, ' '.$nom.' ')) {
+                $trouves[] = ['longueur' => strlen($nom), 'valeur' => $o['valeur']];
+            }
+        }
+        if (! $trouves) {
+            return null;
+        }
+        usort($trouves, fn ($x, $y) => $y['longueur'] <=> $x['longueur']);
+        if (count($trouves) > 1 && $trouves[0]['longueur'] === $trouves[1]['longueur']) {
+            return null;
+        }
+
+        return $trouves[0]['valeur'];
+    }
+
+    /** Retrouve le compte dont le prénom, le nom ou l'adresse apparaît dans le message ; rien si c'est ambigu. */
+    private function compteCitePar(array $options, string $dit): ?string
+    {
+        $mots = fn (string $t) => array_values(array_filter(
+            preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($t))) ?: [],
+            fn ($m) => strlen($m) >= 3 && ! in_array($m, ['les', 'des', 'une', 'pour', 'compte', 'utilisateur', 'desactiver', 'activer', 'user', 'the'], true)
+        ));
+        $dits = $mots($dit);
+        $meilleur = 0;
+        $gagnants = [];
+        foreach ($options as $o) {
+            $nomsDuCompte = $mots((string) ($o['titre'] ?? ''));
+            $score = count(array_intersect($nomsDuCompte, $dits));
+            if ($score === 0) {
+                continue;
+            }
+            if ($score > $meilleur) {
+                $meilleur = $score;
+                $gagnants = [$o['valeur']];
+            } elseif ($score === $meilleur) {
+                $gagnants[] = $o['valeur'];
+            }
+        }
+
+        return count($gagnants) === 1 ? (string) $gagnants[0] : null;
+    }
+
+    /** Vrai si la valeur est un texte, un titre ou une date que le modèle a imaginé sans que la personne l'ait écrit. */
+    private function inventee(string $cle, string $valeur, string $dit, array $prefill): bool
+    {
+        if (in_array($cle, self::TEXTES_COURTS, true)) {
+            return ! $this->ditDansLeMessage($valeur, $dit);
+        }
+        if (in_array($cle, self::DATES, true)) {
+            $n = Str::lower(Str::ascii($dit));
+
+            return ! preg_match('/\d|demain|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|semaine|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre/', $n);
+        }
+        if (in_array($cle, self::TEXTES_LONGS, true)) {
+            if ($this->ditDansLeMessage($valeur, $dit)) {
+                return false;
+            }
+            foreach (self::TEXTES_COURTS as $court) {
+                if (isset($prefill[$court]) && is_scalar($prefill[$court]) && $this->ditDansLeMessage((string) $prefill[$court], $dit)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private function ditDansLeMessage(string $valeur, string $dit): bool

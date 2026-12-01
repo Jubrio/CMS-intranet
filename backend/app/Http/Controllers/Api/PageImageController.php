@@ -93,7 +93,10 @@ class PageImageController extends Controller
 
     private function page(Request $request, int $id): Contenu
     {
-        return Contenu::where('entreprise_id', $request->user()->entreprise_id)
+        $c = Contenu::where('entreprise_id', $request->user()->entreprise_id)
             ->where('type_contenu', 'page')->findOrFail($id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($request->user(), $c);
+
+        return $c;
     }
 }

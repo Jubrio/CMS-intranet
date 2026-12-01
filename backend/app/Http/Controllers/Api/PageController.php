@@ -160,8 +160,11 @@ class PageController extends Controller
             abort(403, 'Action non autorisée.');
         }
 
-        return Contenu::where('entreprise_id', $u->entreprise_id)
+        $c = Contenu::where('entreprise_id', $u->entreprise_id)
             ->where('type_contenu', 'page')->findOrFail($id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($u, $c);
+
+        return $c;
     }
 
     public static function requeteVisibles(Utilisateur $u, bool $gestionnaire): Builder

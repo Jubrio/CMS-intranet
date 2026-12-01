@@ -395,7 +395,7 @@ export function Contenus({ config }: { config: ConfigContenu }) {
                     <div className="flex items-center gap-1 md:justify-end">
                       <BoutonIcone
                         libelle={`Modifier ${a.titre}`}
-                        disabled={occupe}
+                        disabled={occupe || a.auteur?.id !== profil.id}
                         onClick={() => setFormulaire({ contenu: a })}
                       >
                         <Pencil size={16} aria-hidden />
@@ -412,7 +412,7 @@ export function Contenus({ config }: { config: ConfigContenu }) {
                       {a.statut_contenu === "publie" ? (
                         <BoutonIcone
                           libelle={`Archiver ${a.titre}`}
-                          disabled={occupe}
+                          disabled={occupe || a.auteur?.id !== profil.id}
                           onClick={() =>
                             action(a, "archiver", `${t.Defini} « ${a.titre} » a été ${t.accord("archivé")}.`)
                           }
@@ -422,7 +422,7 @@ export function Contenus({ config }: { config: ConfigContenu }) {
                       ) : (
                         <BoutonIcone
                           libelle={a.statut_contenu === "archive" ? `Republier ${a.titre}` : `Publier ${a.titre}`}
-                          disabled={occupe}
+                          disabled={occupe || a.auteur?.id !== profil.id}
                           onClick={() => action(a, "publier", `${t.Defini} « ${a.titre} » est ${t.accord("publié")}.`)}
                         >
                           <Send size={16} aria-hidden />
@@ -431,7 +431,7 @@ export function Contenus({ config }: { config: ConfigContenu }) {
                       <BoutonIcone
                         libelle={`Supprimer ${a.titre}`}
                         danger
-                        disabled={occupe}
+                        disabled={occupe || a.auteur?.id !== profil.id}
                         onClick={() => setASupprimer(a)}
                       >
                         <Trash2 size={16} aria-hidden />

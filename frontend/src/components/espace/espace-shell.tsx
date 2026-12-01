@@ -7,7 +7,7 @@ import { api, ApiError } from "@/lib/api";
 import { estSuperAdmin, libelleRole, refusRoute, type MenuConfig, type Personnalisation, type Profil } from "@/lib/espace";
 import { variablesTheme } from "@/lib/apparence";
 import { marquerInactivite } from "@/lib/inactivite";
-import { effacerToken, lireToken } from "@/lib/session";
+import { ecrireCacheSession, effacerToken, lireCacheSession, lireToken } from "@/lib/session";
 import { ThemeToggle } from "@/components/visiteur/theme";
 import { EspaceContext } from "./espace-context";
 import { useInactivite } from "./use-inactivite";
@@ -69,6 +69,13 @@ export function EspaceShell({ children }: { children: ReactNode }) {
       return;
     }
     let annule = false;
+    // Affichage immédiat avec les dernières données connues, puis rafraîchissement silencieux
+    const memo = lireCacheSession<Omit<Session, "token">>(token);
+    if (memo) {
+      void Promise.resolve().then(() => {
+        if (!annule) setSession((actuelle) => actuelle ?? { token, ...memo });
+      });
+    }
     // Une seule requête : profil, apparence de l'entreprise et menu (perso vaut null pour le super-administrateur)
     api<{ profil: Profil; personnalisation: Personnalisation | null; menu: MenuConfig | null }>("/session", { token })
       .then(({ profil, personnalisation, menu }) => {
@@ -83,6 +90,10 @@ export function EspaceShell({ children }: { children: ReactNode }) {
       annule = true;
     };
   }, [router, expirer]);
+
+  useEffect(() => {
+    if (session) ecrireCacheSession(session.token, { profil: session.profil, perso: session.perso, menu: session.menu });
+  }, [session]);
 
   useEffect(() => {
     if (!menuOuvert) return;

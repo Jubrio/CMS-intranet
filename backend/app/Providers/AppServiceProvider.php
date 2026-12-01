@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mail\BrevoTransport;
+use App\Models\JetonAcces;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Transport e-mail « brevo » (API HTTPS), pour les hébergeurs qui bloquent le SMTP
         Mail::extend('brevo', fn (array $config) => new BrevoTransport((string) ($config['key'] ?? '')));
+
+        // Jeton qui limite l'écriture de last_used_at à une fois par minute (voir JetonAcces)
+        Sanctum::usePersonalAccessTokenModel(JetonAcces::class);
 
         // Déconnexion automatique après inactivité : la dernière utilisation du jeton (last_used_at,
         // sinon sa création) ne doit pas remonter à plus de N minutes. Sanctum appelle ce contrôle

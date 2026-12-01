@@ -59,6 +59,39 @@ class AssistantFormulairesTest extends IntranetTestCase
         $this->assertSame('pierre@alpha.mg', $nom['valeurs']['email']);
     }
 
+    public function test_le_compte_cite_dans_le_message_est_selectionne_meme_si_le_modele_l_oublie(): void
+    {
+        [$entreprise, $admin] = $this->creerEntreprise('Alpha', []);
+        $this->creerUtilisateur($entreprise, 'Employé', ['prenom' => 'Marc', 'nom' => 'Testeur', 'email' => 'marc@alpha.mg']);
+        $this->creerUtilisateur($entreprise, 'Employé', ['prenom' => 'Lova', 'nom' => 'Rabe', 'email' => 'lova@alpha.mg']);
+
+        $f = $this->formulaires()->construire($admin, 'changer_statut_utilisateur', ['actif' => false], 'desactiver l\'utilisateur : Testeur');
+        $this->assertSame('marc@alpha.mg', $f['valeurs']['email']);
+
+        $rien = $this->formulaires()->construire($admin, 'changer_statut_utilisateur', ['actif' => false], 'desactiver un utilisateur');
+        $this->assertArrayNotHasKey('email', $rien['valeurs']);
+    }
+
+    public function test_ce_qui_est_cite_dans_le_message_est_selectionne_pour_toute_creation_ou_modification(): void
+    {
+        [$entreprise, $admin] = $this->creerEntreprise('Alpha', ['actualites']);
+        Departement::create(['entreprise_id' => $entreprise->id, 'nom_departement' => 'Finance']);
+        Departement::create(['entreprise_id' => $entreprise->id, 'nom_departement' => 'Technique']);
+        $c = Contenu::create(['entreprise_id' => $entreprise->id, 'auteur_id' => $admin->id, 'type_contenu' => 'actualite', 'titre' => 'Pas de travail demain', 'corps' => 'x', 'statut_contenu' => 'publie', 'visibilite' => 'entreprise', 'date_publication' => now()]);
+
+        // élément cité par son titre, le modèle n'a rien renvoyé
+        $f = $this->formulaires()->construire($admin, 'changer_statut_contenu', [], 'archive l actualite Pas de travail demain');
+        $this->assertSame($c->id, $f['valeurs']['id']);
+
+        // département cité pour une publication
+        $p = $this->formulaires()->construire($admin, 'publier_contenu', [], 'publie une annonce pour le departement Finance');
+        $this->assertSame('Finance', $p['valeurs']['departement']);
+
+        // création d'un compte : le prénom d'un compte existant ne devient pas le « supérieur »
+        $u = $this->formulaires()->construire($admin, 'creer_utilisateur', [], 'cree un compte pour Jean Rakoto');
+        $this->assertArrayNotHasKey('superieur', $u['valeurs']);
+    }
+
     public function test_la_cible_est_choisie_dans_la_liste_a_partir_du_titre(): void
     {
         [$entreprise, $admin] = $this->creerEntreprise('Alpha', ['actualites']);
@@ -73,6 +106,22 @@ class AssistantFormulairesTest extends IntranetTestCase
         $this->assertSame('archiver', $f['valeurs']['action']);
         $this->assertSame('actualite', $this->champ($f, 'id')['options'][0]['type']);
         $this->assertSame(['champ' => 'type'], $this->champ($f, 'id')['si']);
+    }
+
+    public function test_titre_dates_et_textes_inventes_ne_sont_pas_prerempli(): void
+    {
+        [$entreprise, $admin] = $this->creerEntreprise('Alpha', ['evenements']);
+        $prefill = ['titre' => 'Assemblée générale annuelle', 'date_debut' => '2026-12-15T14:00', 'date_fin' => '2026-12-15T16:00', 'description' => 'Réunion annuelle'];
+
+        $vide = $this->formulaires()->construire($admin, 'creer_evenement', $prefill, 'Cree un Événements');
+        $this->assertArrayNotHasKey('titre', $vide['valeurs']);
+        $this->assertArrayNotHasKey('date_debut', $vide['valeurs']);
+        $this->assertArrayNotHasKey('date_fin', $vide['valeurs']);
+        $this->assertArrayNotHasKey('description', $vide['valeurs']);
+
+        $dit = $this->formulaires()->construire($admin, 'creer_evenement', $prefill, 'Crée un événement Assemblée générale annuelle le 15/12/2026');
+        $this->assertSame('Assemblée générale annuelle', $dit['valeurs']['titre']);
+        $this->assertArrayHasKey('date_debut', $dit['valeurs']);
     }
 
     public function test_un_manager_ne_voit_que_son_departement(): void

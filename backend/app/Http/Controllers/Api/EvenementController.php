@@ -87,6 +87,7 @@ class EvenementController extends Controller
         $u = $request->user();
         $e = Evenement::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
         $this->verifierPortee($u, $e->visibilite, $e->departement_id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($u, $e);
 
         $d = $request->validated();
         if (empty($d)) {
@@ -122,6 +123,7 @@ class EvenementController extends Controller
         $u = $request->user();
         $e = Evenement::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
         $this->verifierPortee($u, $e->visibilite, $e->departement_id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($u, $e);
         $e->delete();
         $this->notifications->retirer('evenement', $id);
 

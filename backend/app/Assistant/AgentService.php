@@ -57,6 +57,31 @@ class AgentService
         $dit = AssistantMessage::where('conversation_id', $conversation->id)->where('role', 'user')
             ->orderByDesc('id')->limit(6)->pluck('contenu')->implode(' ');
 
+        // Demande de liste (« Liste tous les utilisateurs ») : réponse instantanée, sans passer par le modèle.
+        $directs = ListagesDirects::detecter($utilisateur, $texte);
+        if ($directs) {
+            $parties = [];
+            $vide = [];
+            $vide2 = [];
+            foreach ($directs as $appel) {
+                $outil = $this->outils->trouver($appel['outil']);
+                if (! $outil || ! $outil->authorize($utilisateur)) {
+                    $parties = [];
+                    break;
+                }
+                $retour = $this->traiterAppel($utilisateur, $conversation, $appel['outil'], $appel['params'], $vide, $vide2, $dit);
+                $parties[] = isset($retour['erreur'])
+                    ? $retour['erreur']
+                    : ListagesDirects::formater((string) $retour['message'], (array) $retour['donnees']);
+            }
+            if ($parties) {
+                $contenu = implode("\n\n", $parties);
+                $this->noter($conversation->id, 'assistant', $contenu);
+
+                return $this->resultat($conversation, $contenu, []);
+            }
+        }
+
         // Question d'explication (« comment fonctionne… », « c'est quoi… ») : réponse à partir de l'aide, sans outil.
         $contexteAide = $this->aide->contexte($utilisateur, $texte);
         $modeAide = $contexteAide !== null;
@@ -336,6 +361,7 @@ class AgentService
             'model' => config('assistant.modele'),
             'stream' => false,
             'messages' => $messages,
+            'keep_alive' => config('assistant.keep_alive'),
             'options' => ['temperature' => 0.1, 'num_ctx' => 8192],
         ];
         if ($schemas) {

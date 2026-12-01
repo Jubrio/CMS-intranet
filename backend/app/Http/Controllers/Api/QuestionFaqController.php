@@ -80,8 +80,11 @@ class QuestionFaqController extends Controller
 
     private function trouver(Request $request, int $id): QuestionFaq
     {
-        return QuestionFaq::with('auteur:id,nom,prenom')
+        $q = QuestionFaq::with('auteur:id,nom,prenom')
             ->where('entreprise_id', $request->user()->entreprise_id)->findOrFail($id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($request->user(), $q);
+
+        return $q;
     }
 
     private function formater(QuestionFaq $q): array

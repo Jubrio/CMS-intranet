@@ -190,6 +190,10 @@ class ContenuController extends Controller
             abort(403, 'Un Manager ne gère que les contenus de son département.');
         }
 
+        if (! $this->acces->estAuteur($u, $c)) {
+            abort(403, "Seul l'auteur de ce contenu peut le modifier, le publier, l'archiver ou le supprimer.");
+        }
+
         return $c;
     }
 

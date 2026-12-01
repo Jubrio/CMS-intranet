@@ -69,6 +69,8 @@ export type EntreeNav = {
   menu?: string;
   toujours?: boolean;
   externe?: boolean;
+  // Entrée principale d'un module qui en compte plusieurs : c'est elle qui porte le nom personnalisé du module
+  principal?: boolean;
 };
 
 export type MenuConfig = {
@@ -88,7 +90,7 @@ const LIBELLES_ROLES: Record<string, string> = {
   Administrateur: "Administrateur",
   RH: "Ressources humaines",
   Manager: "Manager",
-  "Employé": "Employé",
+  Employé: "Employé",
 };
 
 export const libelleRole = (role: string) => LIBELLES_ROLES[role] ?? role;
@@ -122,6 +124,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/consulter-annuaire",
         permission: "annuaire.consulter",
         module: "annuaire",
+        principal: true,
         sauf: "annuaire.gerer",
       },
       {
@@ -177,6 +180,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/utilisateurs",
         permission: "utilisateurs.gerer",
         module: "utilisateurs",
+        principal: true,
       },
       {
         libelle: "Départements",
@@ -261,6 +265,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/annuaire",
         permission: "annuaire.gerer",
         module: "annuaire",
+        principal: true,
       },
     ],
   },
@@ -350,7 +355,7 @@ function appliquerMenu(groupes: GroupeNav[], menu: MenuConfig): GroupeNav[] {
     ...g,
     entrees: g.entrees.map((e) => {
       const r = reglage(e);
-      return r?.libelle_perso && nb.get(cleMenu(e)!) === 1 ? { ...e, libelle: r.libelle_perso } : e;
+      return r?.libelle_perso && (e.principal || nb.get(cleMenu(e)!) === 1) ? { ...e, libelle: r.libelle_perso } : e;
     }),
   }));
 

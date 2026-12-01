@@ -122,6 +122,7 @@ class DocumentController extends Controller
         $u = $request->user();
         $doc = Document::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
         $this->verifierPortee($u, $doc->visibilite, $doc->departement_id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($u, $doc);
 
         $d = $request->validated();
         if (empty($d)) {
@@ -149,6 +150,7 @@ class DocumentController extends Controller
         $u = $request->user();
         $doc = Document::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
         $this->verifierPortee($u, $doc->visibilite, $doc->departement_id);
+        app(\App\Services\AccesContenus::class)->exigerAuteur($u, $doc);
 
         Storage::disk(\App\Services\FichiersProfil::DISQUE)->delete($doc->fichier);
         $doc->delete();

@@ -397,7 +397,7 @@ export function PagesInternes() {
                     <div className="flex items-center gap-1 md:justify-end">
                       <BoutonIcone
                         libelle={`Modifier ${p.titre}`}
-                        disabled={occupe}
+                        disabled={occupe || p.auteur?.id !== profil.id}
                         onClick={() => setFormulaire({ page: p })}
                       >
                         <Pencil size={16} aria-hidden />
@@ -405,7 +405,7 @@ export function PagesInternes() {
                       {p.statut_contenu === "publie" ? (
                         <BoutonIcone
                           libelle={`Archiver ${p.titre}`}
-                          disabled={occupe}
+                          disabled={occupe || p.auteur?.id !== profil.id}
                           onClick={() =>
                             action(p, "archiver", `La page « ${p.titre} » a été archivée et retirée du menu.`)
                           }
@@ -415,7 +415,7 @@ export function PagesInternes() {
                       ) : (
                         <BoutonIcone
                           libelle={p.statut_contenu === "archive" ? `Republier ${p.titre}` : `Publier ${p.titre}`}
-                          disabled={occupe}
+                          disabled={occupe || p.auteur?.id !== profil.id}
                           onClick={() => action(p, "publier", `La page « ${p.titre} » est publiée.`)}
                         >
                           <Send size={16} aria-hidden />
@@ -424,7 +424,7 @@ export function PagesInternes() {
                       <BoutonIcone
                         libelle={`Supprimer ${p.titre}`}
                         danger
-                        disabled={occupe}
+                        disabled={occupe || p.auteur?.id !== profil.id}
                         onClick={() => setASupprimer(p)}
                       >
                         <Trash2 size={16} aria-hidden />

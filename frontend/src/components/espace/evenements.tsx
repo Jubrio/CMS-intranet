@@ -424,7 +424,7 @@ export function Evenements() {
                             <div className="flex items-center gap-1">
                               <BoutonIcone
                                 libelle={`Modifier ${e.titre_evenement}`}
-                                disabled={occupe}
+                                disabled={occupe || e.auteur?.id !== profil.id}
                                 onClick={() => setFormulaire({ evenement: e, debut: proposerDebut(mois) })}
                               >
                                 <Pencil size={16} aria-hidden />
@@ -432,7 +432,7 @@ export function Evenements() {
                               <BoutonIcone
                                 libelle={`Annuler ${e.titre_evenement}`}
                                 danger
-                                disabled={occupe}
+                                disabled={occupe || e.auteur?.id !== profil.id}
                                 onClick={() => setAAnnuler(e)}
                               >
                                 <Trash2 size={16} aria-hidden />
