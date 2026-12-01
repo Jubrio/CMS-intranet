@@ -87,7 +87,7 @@ class AgentService
         $modeAide = $contexteAide !== null;
 
         $messages = $this->construireMessages($conversation, $contexteAide);
-        $schemas = $modeAide ? [] : $this->outils->schemasPour($utilisateur);
+        $schemas = $modeAide ? [] : OutilsPertinents::filtrer($this->outils->schemasPour($utilisateur), $texte);
         $actions = [];
         $formulaires = [];
         $question = $texte;
@@ -357,6 +357,10 @@ class AgentService
 
     private function appelerModele(array $messages, array $schemas): array
     {
+        if (config('assistant.fournisseur') === 'openai') {
+            return $this->appelerApiOpenAi($messages, $schemas);
+        }
+
         $corps = [
             'model' => config('assistant.modele'),
             'stream' => false,
@@ -379,6 +383,32 @@ class AgentService
         }
 
         return $reponse->json('message') ?? [];
+    }
+
+    /** Groq, Cerebras, OpenRouter, Mistral, GitHub Models, Grok, OpenAI : même format « chat/completions ». */
+    private function appelerApiOpenAi(array $messages, array $schemas): array
+    {
+        $corps = [
+            'model' => config('assistant.modele'),
+            'messages' => FormatOpenAi::messages($messages),
+            'temperature' => 0.1,
+        ];
+        if ($schemas) {
+            $corps['tools'] = $schemas;
+        }
+
+        try {
+            $reponse = Http::withToken((string) config('assistant.api_cle'))
+                ->timeout(config('assistant.delai'))
+                ->acceptJson()
+                ->post(rtrim(config('assistant.api_url'), '/').'/chat/completions', $corps)
+                ->throw();
+        } catch (ConnectionException|RequestException $e) {
+            Log::warning('Assistant : API distante injoignable, quota atteint ou en erreur.', ['erreur' => $e->getMessage()]);
+            throw new AssistantIndisponible;
+        }
+
+        return FormatOpenAi::reponse((array) $reponse->json());
     }
 
     /** Question qui porte sur des données de l'intranet (comptes, contenus...) : la réponse doit venir d'un outil. */
