@@ -117,9 +117,12 @@ class ListerUtilisateursTool implements ToolInterface
             $requete->whereHas('departement', fn ($q) => $q->where('nom_departement', $f['departement']));
         }
         if (isset($f['recherche'])) {
-            $motif = '%'.addcslashes($f['recherche'], '%_\\').'%';
-            $requete->where(fn ($w) => $w->where('nom', 'ilike', $motif)
-                ->orWhere('prenom', 'ilike', $motif)->orWhere('email', 'ilike', $motif));
+            // Chaque mot doit se retrouver dans le nom, le prénom, l'e-mail ou le poste : « jean rakoto » trouve Jean Rakoto.
+            foreach (array_slice(preg_split('/\s+/', trim($f['recherche'])), 0, 4) as $mot) {
+                $motif = '%'.addcslashes($mot, '%_\\').'%';
+                $requete->where(fn ($w) => $w->where('nom', 'ilike', $motif)
+                    ->orWhere('prenom', 'ilike', $motif)->orWhere('email', 'ilike', $motif)->orWhere('poste', 'ilike', $motif));
+            }
         }
 
         $total = (clone $requete)->count();
@@ -129,6 +132,8 @@ class ListerUtilisateursTool implements ToolInterface
             'role' => $u->role?->nom_role,
             'departement' => $u->departement?->nom_departement,
             'poste' => $u->poste,
+            'telephone' => $u->telephone,
+            'date_embauche' => $u->date_embauche?->format('d/m/Y'),
             'statut' => $u->statut_compte,
         ])->all();
 

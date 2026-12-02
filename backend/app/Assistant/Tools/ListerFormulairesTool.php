@@ -29,6 +29,7 @@ class ListerFormulairesTool implements ToolInterface
                     'type' => 'object',
                     'properties' => [
                         'statut' => ['type' => 'string', 'enum' => ['brouillon', 'publie', 'cloture'], 'description' => 'Filtrer par statut'],
+                        'recherche' => ['type' => 'string', 'description' => 'Texte cherché dans le titre'],
                     ],
                 ],
             ],
@@ -49,6 +50,7 @@ class ListerFormulairesTool implements ToolInterface
     {
         $validateur = Validator::make(array_filter($params, fn ($v) => $v !== null && $v !== ''), [
             'statut' => ['nullable', 'in:brouillon,publie,cloture'],
+            'recherche' => ['nullable', 'string', 'max:100'],
         ]);
         if ($validateur->fails()) {
             throw new ToolException('Données invalides : '.implode(' ', $validateur->errors()->all()));
@@ -72,6 +74,9 @@ class ListerFormulairesTool implements ToolInterface
         $requete = Formulaire::where('entreprise_id', $utilisateur->entreprise_id);
         if (isset($f['statut'])) {
             $requete->where('statut_formulaire', $f['statut']);
+        }
+        if (isset($f['recherche'])) {
+            $requete->where('titre_formulaire', 'ilike', '%'.addcslashes($f['recherche'], '%_\\').'%');
         }
 
         $total = (clone $requete)->count();

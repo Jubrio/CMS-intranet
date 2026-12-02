@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 class ListagesDirects
 {
     /** Verbes qui indiquent une action et non une simple consultation : on laisse alors le modèle décider. */
-    private const VERBES_ACTION = '/\b(cree|creer|ajoute|ajouter|modifie|modifier|change|changer|archive|archiver|publie|publier|supprime|supprimer|desactive|desactiver|reactive|reactiver|reinitialise|renomme|clotur)/';
+    private const VERBES_ACTION = '/\b(cree|creer|ajoute|ajouter|modifie|modifier|change|changer|archive|archiver|publie|publier|supp?rime|supp?rimer|desactive|desactiver|reactive|reactiver|reinitialise|renomme|clotur)/';
 
     private const DEBUT_LISTE = '/\b(liste|lister|listez|affiche|afficher|montre|montrer|donne|donnez|voir|voudrais voir|quels sont|quelles sont|quel est la liste|combien)\b/';
 
@@ -56,6 +56,20 @@ class ListagesDirects
             }
 
             return [['outil' => 'lister_utilisateurs', 'params' => $params]];
+        }
+
+        if (preg_match('/\b(module|modules)\b/', $t)) {
+            $params = [];
+            if (preg_match('/\b(inactif|inactifs|desactive|desactives|desactivee|desactivees|non actifs?)\b/', $t)) {
+                $params['statut'] = 'inactif';
+            } elseif (preg_match('/\b(actif|actifs|active|actives|activee|activees|activer)\b/', $t)) {
+                $params['statut'] = 'actif';
+            }
+
+            return [['outil' => 'lister_modules', 'params' => $params]];
+        }
+        if (preg_match('/\b(role|roles)\b/', $t)) {
+            return [['outil' => 'lister_roles', 'params' => []]];
         }
 
         if (preg_match('/\b(departement|departements|service|services)\b/', $t)) {

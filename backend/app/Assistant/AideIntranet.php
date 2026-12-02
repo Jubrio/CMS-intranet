@@ -158,10 +158,13 @@ class AideIntranet
             'titre' => "L'assistant",
             'texte' => 'L\'assistant prépare des actions à partir d\'une demande en français ou d\'un formulaire, puis attend votre confirmation : rien n\'est exécuté sans votre accord. '
                 .'Il agit dans la limite de votre rôle, des modules activés et de votre département. '
-                .'Il peut : créer et modifier des comptes, les activer ou désactiver, réinitialiser un mot de passe ; créer et modifier des départements ; '
-                .'publier, modifier, publier ou archiver des actualités, annonces, articles et notes de service ; créer et modifier des événements, des questions de la FAQ et des pages ; '
-                .'modifier les informations d\'un document ; publier ou clôturer un formulaire. Il peut aussi lister les comptes, départements, contenus, événements, documents et formulaires. '
-                .'Il ne supprime jamais rien, n\'ajoute pas de fichier et ne gère ni les rôles, ni les modules, ni l\'apparence. '
+                .'Il peut : créer, modifier, activer, désactiver et supprimer des comptes, réinitialiser un mot de passe ; créer, modifier et supprimer des départements ; '
+                .'publier, modifier, archiver et supprimer des actualités, annonces, articles et notes de service ; créer, modifier et supprimer des événements, des questions de la FAQ et des pages ; '
+                .'modifier ou supprimer un document ; publier, clôturer ou supprimer un formulaire ; supprimer un rôle personnalisé. '
+                .'Il peut aussi chercher dans tout l\'intranet (par exemple « existe-t-il un utilisateur Jean ? » ou « que dit l\'intranet sur les congés ? »), '
+                .'lister les comptes, départements, rôles, modules (activés ou non), contenus, événements, documents et formulaires, et répondre à des questions sur leur contenu. '
+                .'Toute suppression est définitive et demande votre confirmation. Il n\'ajoute pas de fichier et ne modifie pas l\'apparence. '
+                .'Il ne répond pas aux questions qui n\'ont pas de rapport avec l\'intranet. '
                 .'Les boutons de suggestion ouvrent directement le bon formulaire.',
         ],
     ];

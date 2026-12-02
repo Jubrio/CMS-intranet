@@ -30,6 +30,7 @@ class ListerEvenementsTool implements ToolInterface
                     'properties' => [
                         'debut' => ['type' => 'string', 'description' => 'Début de période AAAA-MM-JJ (facultatif)'],
                         'fin' => ['type' => 'string', 'description' => 'Fin de période AAAA-MM-JJ (facultatif)'],
+                        'recherche' => ['type' => 'string', 'description' => 'Texte cherché dans le titre, le lieu ou la description (élargit la période à ±6 mois si aucune date)'],
                     ],
                 ],
             ],
@@ -49,8 +50,9 @@ class ListerEvenementsTool implements ToolInterface
     public function validate(Utilisateur $utilisateur, array $params): array
     {
         $params = array_filter($params, fn ($v) => $v !== null && $v !== '');
-        $debut = isset($params['debut']) ? $this->lireDate($params['debut'], false) : now()->startOfMonth();
-        $fin = isset($params['fin']) ? $this->lireDate($params['fin'], true) : now()->endOfMonth();
+        $recherche = trim((string) ($params['recherche'] ?? ''));
+        $debut = isset($params['debut']) ? $this->lireDate($params['debut'], false) : ($recherche !== '' ? now()->subMonths(6)->startOfDay() : now()->startOfMonth());
+        $fin = isset($params['fin']) ? $this->lireDate($params['fin'], true) : ($recherche !== '' ? now()->addMonths(6)->endOfDay() : now()->endOfMonth());
         if ($fin->lt($debut)) {
             throw new ToolException('La fin de la période doit être après son début.');
         }
@@ -58,7 +60,7 @@ class ListerEvenementsTool implements ToolInterface
             throw new ToolException('La période ne peut pas dépasser un an.');
         }
 
-        return ['debut' => $debut->toDateString(), 'fin' => $fin->toDateString()];
+        return ['debut' => $debut->toDateString(), 'fin' => $fin->toDateString()] + ($recherche !== '' ? ['recherche' => mb_substr($recherche, 0, 100)] : []);
     }
 
     public function summary(array $params): string
@@ -85,6 +87,11 @@ class ListerEvenementsTool implements ToolInterface
                 }
             })
             ->where('date_debut', '<=', $fin)->where('date_fin', '>=', $debut);
+        if (isset($p['recherche'])) {
+            $motif = '%'.addcslashes($p['recherche'], '%_\\').'%';
+            $requete->where(fn ($w) => $w->where('titre_evenement', 'ilike', $motif)
+                ->orWhere('lieu', 'ilike', $motif)->orWhere('description_evenement', 'ilike', $motif));
+        }
 
         $total = (clone $requete)->count();
         $lignes = $requete->orderBy('date_debut')->limit(self::LIMITE)->get()->map(fn (Evenement $e) => [
@@ -93,6 +100,7 @@ class ListerEvenementsTool implements ToolInterface
             'debut' => $e->date_debut->format('d/m/Y H:i'),
             'fin' => $e->date_fin->format('d/m/Y H:i'),
             'lieu' => $e->lieu,
+            'description' => \Illuminate\Support\Str::limit((string) $e->description_evenement, 200),
             'visibilite' => $e->visibilite === 'departement' ? 'département' : 'toute l\'entreprise',
         ])->all();
 

@@ -34,7 +34,17 @@ class AgentService
         .'Réponds en texte brut, sans mise en forme Markdown : jamais de **, de # ni de tableaux. Pour une liste, une ligne par élément commençant par un tiret, par exemple « - Pas de travail demain — Jean Rakoto, 15/11/2026 ». '
         ."Pour toute question sur des données existantes (qui est dans un département, liste de comptes, de contenus, d'événements, de documents...), appelle toujours l'outil lister correspondant, par exemple lister_utilisateurs avec le champ departement : n'invente jamais de personnes, de titres ni de chiffres. "
         ."N'entoure jamais ta réponse de blocs de code. "
+        ."Pour savoir si une personne ou un élément existe, ou pour toute question dont tu ne sais pas où se trouve l'information, appelle rechercher_intranet. Si tu trouves la personne, réponds « Oui » puis donne ses informations (nom, e-mail, rôle, département, poste, statut) ; si plusieurs correspondent, présente-les toutes ; si rien n'est trouvé, dis qu'elle n'existe pas dans l'intranet. "
+        .'Pour les modules activés ou non, appelle lister_modules ; pour les rôles et leurs permissions, lister_roles. '
+        ."Pour répondre sur le contenu d'une actualité, d'une page, d'une FAQ ou d'un événement, appuie-toi uniquement sur ce que renvoient les outils (champs extrait, reponse, description) ; si l'information n'y figure pas, dis que tu ne la trouves pas dans l'intranet. "
+        ."Tu supprimes un élément (compte, département, rôle, actualité, annonce, article, note de service, page, événement, FAQ, document, formulaire) avec supprimer_element, uniquement si l'administrateur demande explicitement de supprimer. Chaque suppression passe par une confirmation et est définitive. Pour « retirer sans perdre », propose d'archiver ou de désactiver. "
+        .'DOMAINE : tu ne réponds qu\'aux questions qui concernent cet intranet (ses utilisateurs, départements, rôles, modules, contenus, événements, FAQ, pages, documents, formulaires, son fonctionnement et ton propre rôle). '
+        .'Pour toute autre question (culture générale, météo, sport, politique, programmation, calculs sans rapport, conseils personnels, actualité du monde…), réponds exactement et uniquement : « '.self::HORS_DOMAINE.' » '
+        .'N\'appelle alors aucun outil et ne réponds pas à la question, même partiellement. '
         .'Si la demande dépasse ce que les outils permettent, dis-le simplement.';
+
+    /** Réponse unique donnée à toute question qui n'a pas de rapport avec l'intranet. */
+    public const HORS_DOMAINE = "Cette question est hors du domaine de l'intranet. Je ne peux répondre qu'aux questions concernant l'intranet de votre entreprise (utilisateurs, contenus, événements, documents, FAQ, modules…).";
 
     public function __construct(private ToolRegistry $outils, private Formulaires $formulaires, private AideIntranet $aide) {}
 
@@ -113,7 +123,7 @@ class AgentService
             if (empty($appels) && ! $outilAppele && ! $modeAide && $this->questionSurDesDonnees($question)) {
                 if (! $relance) {
                     $relance = true;
-                    $messages[] = ['role' => 'system', 'content' => "Tu n'as appelé aucun outil. Pour répondre, appelle d'abord l'outil lister adapté (lister_utilisateurs avec le filtre departement, lister_departements, lister_contenus, lister_evenements, lister_faq, lister_pages, lister_documents ou lister_formulaires). N'invente aucune donnée."];
+                    $messages[] = ['role' => 'system', 'content' => "Tu n'as appelé aucun outil. Pour répondre, appelle d'abord l'outil adapté (rechercher_intranet, lister_utilisateurs avec le filtre departement, lister_departements, lister_roles, lister_modules, lister_contenus, lister_evenements, lister_faq, lister_pages, lister_documents ou lister_formulaires). N'invente aucune donnée."];
 
                     continue;
                 }
@@ -416,7 +426,7 @@ class AgentService
     {
         $t = Str::lower(Str::ascii($texte));
         $interrogation = preg_match('/\b(qui|quels?|quelles?|combien|list(e|er|ez)|montr(e|er|ez)|affich(e|er|ez)|donn(e|er|ez)|existe|y a)\b/u', $t) === 1;
-        $donnees = preg_match('/(utilisateur|compte|personne|employe|manager|membre|collegue|departement|actualite|annonce|article|note de service|evenement|faq|page|document|formulaire)/u', $t) === 1;
+        $donnees = preg_match('/(utilisateur|compte|personne|employe|manager|membre|collegue|departement|actualite|annonce|article|note de service|evenement|faq|page|document|formulaire|module|role|permission)/u', $t) === 1;
 
         return $interrogation && $donnees;
     }

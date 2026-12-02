@@ -86,7 +86,7 @@ class ListerFaqTool implements ToolInterface
             'id' => $q->id,
             'categorie' => $q->categorie,
             'question' => $q->question,
-            'reponse' => Str::limit($q->reponse, 200),
+            'reponse' => Str::limit($q->reponse, 400),
         ])->all();
 
         return [

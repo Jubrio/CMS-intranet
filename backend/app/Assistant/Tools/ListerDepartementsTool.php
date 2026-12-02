@@ -21,7 +21,7 @@ class ListerDepartementsTool implements ToolInterface
             'function' => [
                 'name' => $this->name(),
                 'description' => "Liste les départements de l'entreprise avec leur responsable, leur département parent et leur nombre d'employés.",
-                'parameters' => ['type' => 'object', 'properties' => (object) []],
+                'parameters' => ['type' => 'object', 'properties' => ['recherche' => ['type' => 'string', 'description' => 'Texte cherché dans le nom du département (facultatif)']]],
             ],
         ];
     }
@@ -38,7 +38,9 @@ class ListerDepartementsTool implements ToolInterface
 
     public function validate(Utilisateur $utilisateur, array $params): array
     {
-        return [];
+        $recherche = trim((string) ($params['recherche'] ?? ''));
+
+        return $recherche === '' ? [] : ['recherche' => mb_substr($recherche, 0, 100)];
     }
 
     public function summary(array $params): string
@@ -51,10 +53,14 @@ class ListerDepartementsTool implements ToolInterface
         if (! $this->authorize($utilisateur)) {
             throw new ToolException('Action non autorisée pour votre rôle.');
         }
-        $liste = Departement::with('responsable:id,nom,prenom', 'parent:id,nom_departement')
+        $f = $this->validate($utilisateur, $params);
+        $requete = Departement::with('responsable:id,nom,prenom', 'parent:id,nom_departement')
             ->withCount('utilisateurs')
-            ->where('entreprise_id', $utilisateur->entreprise_id)
-            ->orderBy('nom_departement')->get()
+            ->where('entreprise_id', $utilisateur->entreprise_id);
+        if (isset($f['recherche'])) {
+            $requete->where('nom_departement', 'ilike', '%'.addcslashes($f['recherche'], '%_\\').'%');
+        }
+        $liste = $requete->orderBy('nom_departement')->get()
             ->map(fn (Departement $d) => [
                 'nom' => $d->nom_departement,
                 'parent' => $d->parent?->nom_departement,

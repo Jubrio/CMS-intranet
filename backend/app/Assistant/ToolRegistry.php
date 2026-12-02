@@ -28,6 +28,10 @@ use App\Assistant\Tools\ListerDocumentsTool;
 use App\Assistant\Tools\ModifierDocumentTool;
 use App\Assistant\Tools\ListerFormulairesTool;
 use App\Assistant\Tools\ChangerStatutFormulaireTool;
+use App\Assistant\Tools\ListerModulesTool;
+use App\Assistant\Tools\ListerRolesTool;
+use App\Assistant\Tools\RechercherIntranetTool;
+use App\Assistant\Tools\SupprimerElementTool;
 use App\Assistant\Tools\ToolInterface;
 use App\Models\Utilisateur;
 
@@ -63,6 +67,10 @@ class ToolRegistry
         ModifierDocumentTool::class,
         ListerFormulairesTool::class,
         ChangerStatutFormulaireTool::class,
+        RechercherIntranetTool::class,
+        ListerModulesTool::class,
+        ListerRolesTool::class,
+        SupprimerElementTool::class,
     ];
 
     /** @var array<string, ToolInterface> */

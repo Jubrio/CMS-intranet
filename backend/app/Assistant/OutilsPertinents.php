@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 /**
  * N'envoie au modèle que les outils du domaine dont parle la personne (utilisateurs, contenus, événements…).
- * Le message système + les 26 schémas pèsent environ 6 000 tokens : en garder 4 à 8 divise le temps de réponse
+ * Le message système + les 30 schémas pèsent environ 6 000 tokens : en garder 4 à 8 divise le temps de réponse
  * (modèle local) et la consommation du quota (API gratuite). Sans mot-clé reconnu, tous les outils sont gardés.
  */
 class OutilsPertinents
@@ -21,7 +21,15 @@ class OutilsPertinents
         'page' => ['page'],
         'document|fichier' => ['document'],
         'formulaire' => ['formulaire'],
+        'module' => ['modules'],
+        'role|permission|droit' => ['roles'],
     ];
+
+    /** Mots qui annoncent une suppression : l'outil de suppression n'est envoyé au modèle que dans ce cas. */
+    private const SUPPRESSION = 'supp?r|su+p+rim|efface|enleve|retire|detrui|elimin|delete|vire';
+
+    /** Mots qui annoncent une recherche : l'outil de recherche transversale est alors ajouté. */
+    private const RECHERCHE = 'cherche|recherche|trouve|existe|existent|y a|qui est|qui sont|que dit|parle|info|detail|renseign|combien|quel|quelle|qui ';
 
     /**
      * @param  list<array>  $schemas
@@ -36,8 +44,18 @@ class OutilsPertinents
                 array_push($fragments, ...$noms);
             }
         }
+        if (preg_match('/\b('.self::SUPPRESSION.')/', $t)) {
+            $fragments[] = 'supprimer';
+        }
+        if (preg_match('/\b('.self::RECHERCHE.')/', $t) && $fragments) {
+            $fragments[] = 'rechercher';
+        }
         if (! $fragments) {
             return $schemas;
+        }
+        // Une demande de suppression sans autre indice : on garde aussi la recherche pour retrouver l'élément.
+        if (in_array('supprimer', $fragments, true) && count($fragments) === 1) {
+            $fragments[] = 'rechercher';
         }
 
         $gardes = array_values(array_filter($schemas, function ($s) use ($fragments) {

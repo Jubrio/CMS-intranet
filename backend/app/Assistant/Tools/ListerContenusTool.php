@@ -115,6 +115,7 @@ class ListerContenusTool implements ToolInterface
                 'date_publication' => $c->date_publication?->format('d/m/Y'),
                 'date_expiration' => $c->date_expiration?->format('d/m/Y'),
                 'auteur' => $c->auteur ? trim($c->auteur->prenom.' '.$c->auteur->nom) : null,
+                'extrait' => \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $c->corps))), 300),
             ])->all();
 
         return [

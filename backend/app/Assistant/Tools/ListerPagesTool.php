@@ -86,6 +86,7 @@ class ListerPagesTool implements ToolInterface
                 'statut' => $c->statut_contenu,
                 'destinataires' => $c->visibilite === 'departement' ? 'département '.$c->departement?->nom_departement : 'toute l\'entreprise',
                 'emplacement_menu' => $c->emplacement_menu,
+                'extrait' => \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $c->corps))), 300),
             ])->all();
 
         return [
