@@ -91,7 +91,10 @@ export const MODULES_PAR_DEFAUT: ModuleCatalogue[] = [
 
 export async function getCatalogue(): Promise<ModuleCatalogue[]> {
   try {
-    const data = await api<ModuleCatalogue[]>("/modules/catalogue", { next: { revalidate: 300 } });
+    const data = await api<ModuleCatalogue[]>("/modules/catalogue", {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(10_000), // ← ligne ajoutée
+    });
     return Array.isArray(data) && data.length > 0 ? data : MODULES_PAR_DEFAUT;
   } catch {
     return MODULES_PAR_DEFAUT;
