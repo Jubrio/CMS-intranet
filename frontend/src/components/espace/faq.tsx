@@ -348,7 +348,7 @@ export function Faq() {
                       <div className="flex shrink-0 items-center gap-1">
                         <BoutonIcone
                           libelle={`Modifier la question « ${f.question} »`}
-                          disabled={occupe}
+                          disabled={occupe || f.auteur?.id !== profil.id}
                           onClick={() => setFormulaire({ question: f })}
                         >
                           <Pencil size={16} aria-hidden />
@@ -356,7 +356,7 @@ export function Faq() {
                         <BoutonIcone
                           libelle={`Supprimer la question « ${f.question} »`}
                           danger
-                          disabled={occupe}
+                          disabled={occupe || f.auteur?.id !== profil.id}
                           onClick={() => setASupprimer(f)}
                         >
                           <Trash2 size={16} aria-hidden />

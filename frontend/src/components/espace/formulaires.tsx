@@ -395,7 +395,7 @@ export function Formulaires() {
                             ? "Un formulaire clôturé ne peut plus être modifié"
                             : `Modifier ${f.titre_formulaire}`
                         }
-                        disabled={occupe || f.statut_formulaire === "cloture"}
+                        disabled={occupe || f.statut_formulaire === "cloture" || f.auteur?.id !== profil.id}
                         onClick={() => setEditeur({ formulaire: f })}
                       >
                         <Pencil size={16} aria-hidden />
@@ -403,7 +403,7 @@ export function Formulaires() {
                       {f.statut_formulaire === "brouillon" && (
                         <BoutonIcone
                           libelle={`Publier ${f.titre_formulaire}`}
-                          disabled={occupe}
+                          disabled={occupe || f.auteur?.id !== profil.id}
                           onClick={() => action(f, "publier", `Le formulaire « ${f.titre_formulaire} » est publié.`)}
                         >
                           <Send size={16} aria-hidden />
@@ -412,7 +412,7 @@ export function Formulaires() {
                       {f.statut_formulaire !== "cloture" && f.statut_formulaire !== "brouillon" && (
                         <BoutonIcone
                           libelle={`Clôturer ${f.titre_formulaire}`}
-                          disabled={occupe}
+                          disabled={occupe || f.auteur?.id !== profil.id}
                           onClick={() => setACloturer(f)}
                         >
                           <Lock size={16} aria-hidden />
@@ -421,7 +421,7 @@ export function Formulaires() {
                       <BoutonIcone
                         libelle={`Supprimer ${f.titre_formulaire}`}
                         danger
-                        disabled={occupe}
+                        disabled={occupe || f.auteur?.id !== profil.id}
                         onClick={() => setASupprimer(f)}
                       >
                         <Trash2 size={16} aria-hidden />

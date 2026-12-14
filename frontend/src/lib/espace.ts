@@ -69,6 +69,8 @@ export type EntreeNav = {
   menu?: string;
   toujours?: boolean;
   externe?: boolean;
+  // Entrée principale d'un module qui en compte plusieurs : c'est elle qui porte le nom personnalisé du module
+  principal?: boolean;
 };
 
 export type MenuConfig = {
@@ -81,6 +83,17 @@ export type MenuConfig = {
   }[];
   liens: { id: number; libelle: string; url: string; ordre: number }[];
 };
+
+// Libellé affiché pour un rôle : les rôles par défaut ont un nom d'affichage,
+// les rôles personnalisés s'affichent tels que l'entreprise les a nommés.
+const LIBELLES_ROLES: Record<string, string> = {
+  Administrateur: "Administrateur",
+  RH: "Ressources humaines",
+  Manager: "Manager",
+  Employé: "Employé",
+};
+
+export const libelleRole = (role: string) => LIBELLES_ROLES[role] ?? role;
 
 export const estSuperAdmin = (p: Pick<Profil, "role" | "entreprise">) =>
   p.role === "Super-administrateur" && p.entreprise === null;
@@ -111,6 +124,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/consulter-annuaire",
         permission: "annuaire.consulter",
         module: "annuaire",
+        principal: true,
         sauf: "annuaire.gerer",
       },
       {
@@ -166,6 +180,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/utilisateurs",
         permission: "utilisateurs.gerer",
         module: "utilisateurs",
+        principal: true,
       },
       {
         libelle: "Départements",
@@ -250,6 +265,7 @@ export const NAV: GroupeNav[] = [
         href: "/espace/annuaire",
         permission: "annuaire.gerer",
         module: "annuaire",
+        principal: true,
       },
     ],
   },
@@ -299,6 +315,7 @@ export const NAV_PLATEFORME: GroupeNav[] = [
     entrees: [
       { libelle: "Intranets", icone: Landmark, href: "/espace/intranets", superAdmin: true },
       { libelle: "Catalogue de modules", icone: Blocks, href: "/espace/catalogue-modules", superAdmin: true },
+      { libelle: "Journal des opérations", icone: ScrollText, href: "/espace/journal", superAdmin: true },
     ],
   },
 ];
@@ -338,7 +355,7 @@ function appliquerMenu(groupes: GroupeNav[], menu: MenuConfig): GroupeNav[] {
     ...g,
     entrees: g.entrees.map((e) => {
       const r = reglage(e);
-      return r?.libelle_perso && nb.get(cleMenu(e)!) === 1 ? { ...e, libelle: r.libelle_perso } : e;
+      return r?.libelle_perso && (e.principal || nb.get(cleMenu(e)!) === 1) ? { ...e, libelle: r.libelle_perso } : e;
     }),
   }));
 

@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { estSuperAdmin, refusRoute, type MenuConfig, type Personnalisation, type Profil } from "@/lib/espace";
+import { estSuperAdmin, libelleRole, refusRoute, type MenuConfig, type Personnalisation, type Profil } from "@/lib/espace";
 import { variablesTheme } from "@/lib/apparence";
 import { marquerInactivite } from "@/lib/inactivite";
-import { effacerToken, lireToken } from "@/lib/session";
+import { ecrireCacheSession, effacerToken, lireCacheSession, lireToken } from "@/lib/session";
 import { ThemeToggle } from "@/components/visiteur/theme";
 import { EspaceContext } from "./espace-context";
 import { useInactivite } from "./use-inactivite";
@@ -15,6 +15,7 @@ import { Sidebar } from "./sidebar";
 import { AccesRefuse } from "./acces-refuse";
 import { PastilleProfil, ProfilPanneau } from "./profil-panneau";
 import { NotificationsCloche } from "./notifications-cloche";
+import { AssistantPanneau } from "./assistant-panneau";
 
 type Session = { token: string; profil: Profil; perso: Personnalisation | null; menu: MenuConfig | null };
 
@@ -68,13 +69,17 @@ export function EspaceShell({ children }: { children: ReactNode }) {
       return;
     }
     let annule = false;
-    Promise.all([
-      api<Profil>("/me", { token }),
-      api<Personnalisation>("/personnalisation", { token }).catch(() => null),
-      api<MenuConfig>("/menu", { token }).catch(() => null),
-    ])
-      .then(([profil, perso, menu]) => {
-        if (!annule) setSession({ token, profil, perso, menu });
+    // Affichage immédiat avec les dernières données connues, puis rafraîchissement silencieux
+    const memo = lireCacheSession<Omit<Session, "token">>(token);
+    if (memo) {
+      void Promise.resolve().then(() => {
+        if (!annule) setSession((actuelle) => actuelle ?? { token, ...memo });
+      });
+    }
+    // Une seule requête : profil, apparence de l'entreprise et menu (perso vaut null pour le super-administrateur)
+    api<{ profil: Profil; personnalisation: Personnalisation | null; menu: MenuConfig | null }>("/session", { token })
+      .then(({ profil, personnalisation, menu }) => {
+        if (!annule) setSession({ token, profil, perso: personnalisation, menu });
       })
       .catch((err) => {
         if (annule) return;
@@ -85,6 +90,10 @@ export function EspaceShell({ children }: { children: ReactNode }) {
       annule = true;
     };
   }, [router, expirer]);
+
+  useEffect(() => {
+    if (session) ecrireCacheSession(session.token, { profil: session.profil, perso: session.perso, menu: session.menu });
+  }, [session]);
 
   useEffect(() => {
     if (!menuOuvert) return;
@@ -179,7 +188,7 @@ export function EspaceShell({ children }: { children: ReactNode }) {
             </button>
 
             <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-semibold">Administration</p>
+              <p className="truncate text-sm font-semibold">{libelleRole(profil.role)}</p>
               <p className="hidden truncate text-xs text-site-muted sm:block">
                 {perso?.nom_entreprise ?? profil.entreprise}
               </p>
@@ -226,7 +235,7 @@ export function EspaceShell({ children }: { children: ReactNode }) {
         </div>
 
         {profilOuvert && <ProfilPanneau onFermer={fermerProfil} />}
-
+        <AssistantPanneau />
         {/* Confirmation avant de quitter la session */}
         {confirmerDeconnexion && (
           <div

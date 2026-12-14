@@ -422,7 +422,7 @@ export function Documents() {
                       </BoutonIcone>
                       <BoutonIcone
                         libelle={`Modifier ${d.nom_document}`}
-                        disabled={occupe}
+                        disabled={occupe || d.auteur?.id !== profil.id}
                         onClick={() => setFormulaire({ doc: d })}
                       >
                         <Pencil size={16} aria-hidden />
@@ -430,7 +430,7 @@ export function Documents() {
                       <BoutonIcone
                         libelle={`Supprimer ${d.nom_document}`}
                         danger
-                        disabled={occupe}
+                        disabled={occupe || d.auteur?.id !== profil.id}
                         onClick={() => setASupprimer(d)}
                       >
                         <Trash2 size={16} aria-hidden />

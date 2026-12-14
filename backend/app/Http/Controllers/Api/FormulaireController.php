@@ -144,7 +144,7 @@ class FormulaireController extends Controller
 
     public function reponses(Request $request, int $id): JsonResponse
     {
-        $f = $this->gerer($request, $id);
+        $f = $this->gerer($request, $id, false);
 
         $page = $f->reponses()->with('utilisateur:id,nom,prenom')->orderBy('id')->paginate(50);
 
@@ -193,14 +193,19 @@ class FormulaireController extends Controller
         return $u->role->permissions()->where('code_permission', 'formulaires.gerer')->exists();
     }
 
-    private function gerer(Request $request, int $id): Formulaire
+    private function gerer(Request $request, int $id, bool $auteurSeul = true): Formulaire
     {
         $u = $request->user();
         if (! $this->peutGerer($u)) {
             abort(403, 'Action non autorisée.');
         }
 
-        return Formulaire::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
+        $f = Formulaire::where('entreprise_id', $u->entreprise_id)->findOrFail($id);
+        if ($auteurSeul) {
+            app(\App\Services\AccesContenus::class)->exigerAuteur($u, $f);
+        }
+
+        return $f;
     }
 
     private function visibles(Utilisateur $u, bool $gestionnaire, bool $ouvertsSeulement = true): Builder

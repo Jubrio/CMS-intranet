@@ -73,6 +73,10 @@ class ContenuImageController extends Controller
             abort(403, 'Un Manager ne gère que les contenus de son département.');
         }
 
+        if (! $this->acces->estAuteur($u, $c)) {
+            abort(403, "Seul l'auteur de ce contenu peut modifier ses images.");
+        }
+
         return $c;
     }
 }
